@@ -86,36 +86,49 @@ func processStdin() error {
 	return err
 }
 
-// processArg handles a single path argument, which may be a file, a directory
-// (walked recursively), or a directory followed by "/..." as in Go package
-// patterns.
+// processArg handles a single path argument. Files are processed directly
+// and directories are walked recursively, as gofmt does. A directory followed
+// by "/..." is walked like a Go package pattern, skipping testdata, vendor,
+// and directories starting with "." or "_".
 func processArg(arg string) error {
-	arg = strings.TrimSuffix(arg, "/...")
-	if arg == "..." || arg == "" {
-		arg = "."
+	root, pattern := strings.CutSuffix(arg, "...")
+	if pattern {
+		root = filepath.Clean(strings.TrimSuffix(root, "/"))
+		if root == "" {
+			root = "."
+		}
 	}
 
-	info, err := os.Stat(arg)
+	info, err := os.Stat(root)
 	if err != nil {
 		return err
 	}
 	if !info.IsDir() {
-		return processFile(arg)
+		return processFile(root)
 	}
 
 	var errs []error
-	err = filepath.WalkDir(arg, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			errs = append(errs, err)
-			return nil
-		}
-		if !d.IsDir() && isGoFile(d.Name()) {
-			if err := processFile(path); err != nil {
+	err = filepath.WalkDir(
+		root,
+		func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
 				errs = append(errs, err)
+				return nil
 			}
-		}
-		return nil
-	})
+			if d.IsDir() {
+				if pattern && path != root && skipPackageDir(d.Name()) {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if isGoFile(d.Name()) {
+				if err := processFile(path); err != nil {
+					errs = append(errs, err)
+				}
+			}
+			return nil
+		},
+	)
 	if err != nil {
 		errs = append(errs, err)
 	}
@@ -150,6 +163,10 @@ func processFile(path string) error {
 		_, err = os.Stdout.Write(res)
 	}
 	return err
+}
+
+func skipPackageDir(name string) bool {
+	return name == "testdata" || name == "vendor" || strings.HasPrefix(name, ".") || strings.HasPrefix(name, "_")
 }
 
 func isGoFile(name string) bool {
