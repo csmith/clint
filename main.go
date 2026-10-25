@@ -1,0 +1,141 @@
+package main
+
+import (
+	"bytes"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+var (
+	list  = flag.Bool("l", false, "list files whose formatting differs from clint's")
+	write = flag.Bool("w", false, "write result to (source) file instead of stdout")
+)
+
+func main() {
+	flag.Usage = func() {
+		_, _ = fmt.Fprintf(os.Stderr, "usage: clint [flags] [path ...]\n")
+		flag.PrintDefaults()
+	}
+	flag.Parse()
+
+	if flag.NArg() == 0 {
+		if *write {
+			fail("cannot use -w with standard input")
+		}
+		if err := processStdin(); err != nil {
+			fail(err.Error())
+		}
+		return
+	}
+
+	failed := false
+	for _, arg := range flag.Args() {
+		if err := processArg(arg); err != nil {
+			_, _ = fmt.Fprintln(os.Stderr, err)
+			failed = true
+		}
+	}
+	if failed {
+		os.Exit(2)
+	}
+}
+
+func processStdin() error {
+	src, err := io.ReadAll(os.Stdin)
+	if err != nil {
+		return err
+	}
+	res, err := process("<standard input>", src)
+	if err != nil {
+		return err
+	}
+	if *list {
+		if !bytes.Equal(src, res) {
+			fmt.Println("<standard input>")
+		}
+		return nil
+	}
+	_, err = os.Stdout.Write(res)
+	return err
+}
+
+// processArg handles a single path argument, which may be a file, a directory
+// (walked recursively), or a directory followed by "/..." as in Go package
+// patterns.
+func processArg(arg string) error {
+	arg = strings.TrimSuffix(arg, "/...")
+	if arg == "..." || arg == "" {
+		arg = "."
+	}
+
+	info, err := os.Stat(arg)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return processFile(arg)
+	}
+
+	var errs []error
+	err = filepath.WalkDir(arg, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			errs = append(errs, err)
+			return nil
+		}
+		if !d.IsDir() && isGoFile(d.Name()) {
+			if err := processFile(path); err != nil {
+				errs = append(errs, err)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
+}
+
+func processFile(path string) error {
+	src, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	res, err := process(path, src)
+	if err != nil {
+		return err
+	}
+
+	changed := !bytes.Equal(src, res)
+	if *list && changed {
+		fmt.Println(path)
+	}
+	if *write {
+		if changed {
+			info, err := os.Stat(path)
+			if err != nil {
+				return err
+			}
+			return os.WriteFile(path, res, info.Mode().Perm())
+		}
+		return nil
+	}
+	if !*list {
+		_, err = os.Stdout.Write(res)
+	}
+	return err
+}
+
+func isGoFile(name string) bool {
+	return strings.HasSuffix(name, ".go") && !strings.HasPrefix(name, ".")
+}
+
+func fail(msg string) {
+	_, _ = fmt.Fprintln(os.Stderr, msg)
+	os.Exit(2)
+}
