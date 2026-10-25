@@ -1,0 +1,8 @@
+package wrapping
+
+var loads = []Load{
+	&SegmentHeader{LoadCmdSegment, 0x38, "__PAGEZERO", 0x0, 0x1000, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0},
+	nil, // LC_SYMTAB
+	nil, // LC_DYSYMTAB
+	&Dylib{nil, "/usr/lib/libSystem.B.dylib", 0x2, 0x6f0104, 0x10000},
+}

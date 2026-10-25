@@ -1,0 +1,10 @@
+package wrapping
+
+func (a *App) layoutResizeRow(gtx layout.Context) layout.Dimensions {
+	return a.controlRow(gtx, "Resize",
+		a.fieldLabel("Width"),
+		a.outlinedField(&a.resizeW),
+		a.fieldLabel("Height"),
+		a.outlinedField(&a.resizeH),
+	)
+}

@@ -1,0 +1,8 @@
+package wrapping
+
+func testInt64x4CompareMasked(t *testing.T,
+	f func(_, _ archsimd.Int64x4, m archsimd.Mask64x4) archsimd.Mask64x4,
+	want func(_, _ []int64) []int64) {
+	n := 4
+	t.Helper()
+}

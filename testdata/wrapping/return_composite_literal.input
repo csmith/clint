@@ -1,0 +1,10 @@
+package wrapping
+
+func NewClientConn(c net.Conn, r *bufio.Reader) *ClientConn {
+	return &ClientConn{
+		c:        c,
+		r:        r,
+		pipereq:  make(map[*http.Request]uint),
+		writeReq: (*http.Request).Write,
+	}
+}

@@ -1,0 +1,10 @@
+package wrapping
+
+var siteMapXmlTemplate = textTemplate.Must(
+	textTemplate.
+		New("sitemap.xml.gotpl").
+		ParseFS(
+			templateFS,
+			"sitemap.xml.gotpl",
+		),
+)

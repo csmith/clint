@@ -1,0 +1,8 @@
+package wrapping
+
+func runGitCommand(args ...string) error {
+	return runCommand(exec.Command(
+		"git",
+		args...,
+	))
+}

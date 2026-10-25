@@ -1,0 +1,15 @@
+package wrapping
+
+var cases = []testCase{
+	{
+		Desc: "Sms status is failed / undelivered",
+		TwilioResponse: gock.New(twilioProvider.APIPath).Post("").
+			MatchHeader("Authorization", "Basic "+auth).
+			MatchType("url").BodyString(body.Encode()).
+			Reply(200).JSON(SmsStatus{
+			ErrorMessage: "failed to send sms",
+			ErrorCode:    "401",
+			Status:       "failed",
+		}),
+	},
+}

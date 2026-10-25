@@ -1,0 +1,11 @@
+package wrapping
+
+func example() {
+	h, err := c.ExecuteActivity(ctx, client.StartActivityOptions{
+		ID:                  fmt.Sprintf("kb-tool-%s-%d", activity, time.Now().UnixNano()),
+		TaskQueue:           queue,
+		StartToCloseTimeout: *timeout,
+		// A worker that doesn't know the activity fails it at once; don't retry.
+		RetryPolicy: &temporal.RetryPolicy{MaximumAttempts: 1},
+	}, activity, arg)
+}

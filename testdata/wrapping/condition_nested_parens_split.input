@@ -1,0 +1,9 @@
+package wrapping
+
+func (g Goal) validate() error {
+	if g.WeightKG != nil && (math.IsNaN(*g.WeightKG) || *g.WeightKG <= 0 ||
+		*g.WeightKG >= maxPlausibleWeightKG) {
+		return fmt.Errorf("weight %v kg implausible", *g.WeightKG)
+	}
+	return nil
+}

@@ -1,0 +1,12 @@
+package wrapping
+
+func example() {
+	mapObj, err := syscall.CreateFileMapping(
+		handle,
+		nil,
+		syscall.PAGE_READWRITE,
+		0,
+		0,
+		nil,
+	)
+}

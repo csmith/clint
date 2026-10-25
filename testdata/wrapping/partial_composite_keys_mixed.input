@@ -1,0 +1,9 @@
+package wrapping
+
+func example() {
+	exchange = func(ctx context.Context, code, redirectURI string) (WithingsToken, error) {
+		spentAgainst = redirectURI
+		return WithingsToken{UserID: 42, AccessToken: "acc", RefreshToken: "ref",
+			ExpiresAt: time.Now().Add(2 * time.Hour)}, nil
+	}
+}

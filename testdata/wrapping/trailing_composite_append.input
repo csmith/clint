@@ -1,0 +1,11 @@
+package wrapping
+
+func example() {
+	for i := range attachments {
+		files = append(files, &discordgo.File{
+			Name:        attachments[i].Name,
+			ContentType: contentType,
+			Reader:      reader,
+		})
+	}
+}

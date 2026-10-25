@@ -1,0 +1,8 @@
+package wrapping
+
+func example() {
+	fmt.Fprintf(w, "decl: %v, vals: %s, %s",
+		decl,
+		r.Trailer.Get("Client-Trailer-A"),
+		r.Trailer.Get("Client-Trailer-B"))
+}

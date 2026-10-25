@@ -1,0 +1,7 @@
+package wrapping
+
+func (s *PhotoSyncer) matchAsset(
+	ctx context.Context, a immich.Asset, workouts []store.WorkoutWindow, result *PhotoSyncResult,
+) {
+	taken := a.TakenAt()
+}

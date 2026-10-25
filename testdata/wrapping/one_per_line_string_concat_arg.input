@@ -1,0 +1,10 @@
+package wrapping
+
+func example() {
+	b.WriteString(
+		"## Execution\n\n" +
+			"Runs execute through Temporal: this endpoint stages the request and\n" +
+			"starts workflow \"germanmall.Execute\" on task queue \"germanmall\",\n" +
+			"then waits for the result.\n\n",
+	)
+}

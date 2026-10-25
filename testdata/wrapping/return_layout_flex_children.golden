@@ -1,0 +1,10 @@
+package wrapping
+
+func (a *App) layoutEditRow(gtx layout.Context) layout.Dimensions {
+	return layout.Flex{Alignment: layout.Middle}.Layout(gtx,
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return a.editControl(gtx, &a.w.loveBtn, iconHeart, editHeartDp, heartCol, "Toggle loved")
+		}),
+		layout.Rigid(spacer(4)),
+	)
+}

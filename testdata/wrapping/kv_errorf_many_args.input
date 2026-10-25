@@ -1,0 +1,6 @@
+package wrapping
+
+func example() error {
+	return fmt.Errorf("pattern %q (registered at %s) conflicts with pattern %q (registered at %s):\n%s",
+		pat, pat.loc, pat2, pat2.loc, d)
+}

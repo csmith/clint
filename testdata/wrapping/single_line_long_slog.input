@@ -1,0 +1,5 @@
+package wrapping
+
+func example() {
+	slog.Info("Starting ACME process to obtain certificate", "domain", subject, "altNames", altNames, "timeout", s.timeout, "limited", s.obtainLimiter.Tokens() < 1)
+}

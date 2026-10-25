@@ -1,0 +1,7 @@
+package wrapping
+
+func example() {
+	_, err = restic.
+		Exec("--verbose backup .").
+		Stdout()
+}

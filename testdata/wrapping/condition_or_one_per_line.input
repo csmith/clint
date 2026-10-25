@@ -1,0 +1,9 @@
+package wrapping
+
+func example() {
+	if lowerType == "text" ||
+		strings.HasPrefix(lowerType, "text/") ||
+		(lowerType == "" && lowerMode == "") {
+		result, err = shared.DecodeEntities(result)
+	}
+}

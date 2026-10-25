@@ -1,0 +1,12 @@
+package wrapping
+
+func example() {
+	fmt.Fprintf(
+		&b,
+		"## Args\n\n"+
+			"The args object is rendered into the workflow's system prompt and user\n"+
+			"template; send the entries they read:\n\n"+
+			"```text\n%s\n```\n\n",
+		args,
+	)
+}

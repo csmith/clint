@@ -1,0 +1,12 @@
+package wrapping
+
+func (s *Store) ListWorkouts(ctx context.Context, where string, args []any) error {
+	rows, err := s.pool.Query(ctx, `
+		SELECT w.id, w.activity, w.start_time
+		FROM workouts w
+		WHERE `+where+`
+		ORDER BY w.start_time ASC, w.id ASC`,
+		args...,
+	)
+	return err
+}

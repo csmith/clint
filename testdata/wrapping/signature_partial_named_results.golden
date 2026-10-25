@@ -1,0 +1,8 @@
+package wrapping
+
+func Keys[Hash hash.Hash](hash func() Hash, d Direction,
+	K, H, sessionID []byte,
+	ivKeyLen, keyLen, macKeyLen int,
+) (ivKey, key, macKey []byte) {
+	return nil, nil, nil
+}

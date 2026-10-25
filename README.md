@@ -19,3 +19,11 @@ place.
 
 Problems clint finds but can't fix are reported on standard error, and clint
 exits with status 1.
+
+## Development
+
+Line-wrapping behaviour is specified by golden files in `testdata/wrapping`:
+each `<name>.input` is run through clint and compared with `<name>.golden`.
+Edit a golden file to change the expected output, or run
+`go test -run Golden -update` to rewrite them all from clint's current output.
+Inputs must already be gofmt-formatted.

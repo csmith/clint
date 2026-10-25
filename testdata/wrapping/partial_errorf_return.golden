@@ -1,0 +1,9 @@
+package wrapping
+
+func example() error {
+	if t.ContentLength != -1 && ncopy != t.ContentLength {
+		return fmt.Errorf("http: ContentLength=%d with Body length %d",
+			t.ContentLength, ncopy)
+	}
+	return nil
+}

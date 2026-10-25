@@ -1,0 +1,10 @@
+package wrapping
+
+func example() {
+	client := resty.New()
+	client.SetRetryCount(3).
+		SetRetryWaitTime(3*time.Second).
+		SetRetryMaxWaitTime(10*time.Second).
+		SetBaseURL(apiurl).
+		SetHeader("Content-Type", "application/json")
+}

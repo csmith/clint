@@ -1,0 +1,10 @@
+package wrapping
+
+func withingsRefreshRetry[T any](
+	ctx context.Context,
+	s *WithingsSyncer,
+	cred *store.WithingsCredential,
+	call func(accessToken string) (T, error),
+) (T, error) {
+	return call(cred.AccessToken)
+}

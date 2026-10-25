@@ -1,0 +1,11 @@
+package wrapping
+
+func example() {
+	resp, err := client.R().
+		SetBody(authRequest{
+			Identity: email,
+			Password: password,
+		}).
+		SetResult(&response).
+		Post("api/admins/auth-with-password")
+}

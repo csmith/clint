@@ -1,0 +1,13 @@
+package wrapping
+
+var tests = []testCase{
+	makeTest("NilSend",
+		`NilSend\.func1\(.* \[chan send \(nil chan\)\]`,
+	),
+	makeTest("SelectNoCases",
+		`SelectNoCases\.func1\(.* \[select \(no cases\)\]`,
+	),
+	makeTest("ChanRecv",
+		`ChanRecv\.func1\(.* \[chan receive\]`,
+	),
+}

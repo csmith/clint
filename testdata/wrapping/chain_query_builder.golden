@@ -1,0 +1,11 @@
+package wrapping
+
+func example() {
+	err := db.DB().
+		Select("hints.id as id", "hints.title as title", "IIF(usedhints.id ISNULL, '', hints.message) as message").
+		From("hints").
+		LeftJoin("usedhints", dbx.NewExp("hints.id=usedhints.hint AND usedhints.game={:gameID}", dbx.Params{"gameID": game.Id})).
+		AndWhere(dbx.HashExp{"hints.puzzle": puzzle}).
+		OrderBy("hints.order").
+		All(&data)
+}

@@ -1,0 +1,5 @@
+package wrapping
+
+func partitionCmpFunc[E any](data []E, a, b, pivot int, cmp func(a, b E) int) (newpivot int, alreadyPartitioned bool) {
+	return 0, false
+}

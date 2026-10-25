@@ -1,0 +1,7 @@
+package wrapping
+
+func example() {
+	out, err := engine.ParseAndRender(tpl, liquid.Bindings{
+		"targets": targets,
+	})
+}

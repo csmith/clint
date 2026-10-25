@@ -1,0 +1,8 @@
+package wrapping
+
+func example() {
+	if !(strings.HasPrefix(base, test.prefix) && strings.HasSuffix(base, test.suffix)) {
+		t.Errorf("TempFile pattern %q created bad name %q; want prefix %q & suffix %q",
+			test.pattern, base, test.prefix, test.suffix)
+	}
+}

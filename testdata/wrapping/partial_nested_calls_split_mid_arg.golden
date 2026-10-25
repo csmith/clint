@@ -1,0 +1,7 @@
+package wrapping
+
+func example() {
+	asancall.Args.Append(typecheck.ConvNop(typecheck.NodAddr(
+		ir.NewIndexExpr(base.Pos, globals, ir.NewInt(base.Pos, 0))), types.Types[types.TUNSAFEPTR]))
+	asancall.Args.Append(typecheck.DefaultLit(ir.NewInt(base.Pos, int64(ni)), types.Types[types.TUINTPTR]))
+}

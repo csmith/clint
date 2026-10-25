@@ -1,0 +1,14 @@
+package wrapping
+
+var opts = []Options{
+	WithMarshalers(JoinMarshalers(
+		JoinMarshalers(
+			MarshalFunc(func(bool) ([]byte, error) {
+				return []byte(`"called"`), nil
+			}),
+		),
+		MarshalFunc(func(bool) ([]byte, error) {
+			panic("should not be called")
+		}),
+	)),
+}

@@ -1,0 +1,8 @@
+package wrapping
+
+func example() {
+	_, err := d.session.FollowupMessageCreate(d.session.State.User.ID, d.interaction.Interaction, true, &discordgo.WebhookParams{
+		Content: message,
+		Files:   files,
+	})
+}
