@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"chameth.com/clint/internal/lint"
 )
 
 var (
@@ -31,7 +33,7 @@ func main() {
 		if err := processStdin(); err != nil {
 			fail(err.Error())
 		}
-		return
+		exit(false)
 	}
 
 	failed := false
@@ -41,9 +43,28 @@ func main() {
 			failed = true
 		}
 	}
-	if failed {
+	exit(failed)
+}
+
+// unfixed records whether any analyzer reported a problem it couldn't fix.
+var unfixed bool
+
+func exit(failed bool) {
+	switch {
+	case failed:
 		os.Exit(2)
+	case unfixed:
+		os.Exit(1)
 	}
+}
+
+func process(filename string, src []byte) ([]byte, error) {
+	res, diagnostics, err := lint.Process(filename, src, lint.Analyzers)
+	for _, d := range diagnostics {
+		_, _ = fmt.Fprintln(os.Stderr, d)
+		unfixed = true
+	}
+	return res, err
 }
 
 func processStdin() error {
