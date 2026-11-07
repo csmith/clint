@@ -1,0 +1,6 @@
+package wrapping
+
+func NewHandler(store *Store, mailer Mailer,
+	logger *slog.Logger) *Handler {
+	return &Handler{store: store, mailer: mailer, logger: logger}
+}

@@ -1,10 +1,9 @@
 package wrapping
 
-func example() {
-	client := resty.New()
-	client.SetRetryCount(3).
-		SetRetryWaitTime(3*time.Second).
-		SetRetryMaxWaitTime(10*time.Second).
-		SetBaseURL(apiurl).
-		SetHeader("Content-Type", "application/json")
+func (s *Store) booksQuery(shelfID int64) (string, []any, error) {
+	return sq.Select("id", "title", "author").
+		From("books").
+		Where(sq.Eq{"shelf_id": shelfID}).
+		OrderBy("title").
+		ToSql()
 }

@@ -1,0 +1,5 @@
+package wrapping
+
+func logRequest(r *http.Request, rec *statusRecorder, start time.Time) {
+	slog.Info("Request completed", "method", r.Method, "path", r.URL.Path, "status", rec.status, "bytes", rec.bytes, "duration", time.Since(start))
+}

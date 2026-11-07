@@ -1,9 +1,0 @@
-package wrapping
-
-var cases = []testCase{
-	{
-		name: "single route",
-		want: "route example.com www.example.com\n" +
-			"    upstream web:80\n\n",
-	},
-}

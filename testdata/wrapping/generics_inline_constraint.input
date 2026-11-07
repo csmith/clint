@@ -1,8 +1,0 @@
-package wrapping
-
-func flagSliceToSB[T interface {
-	~uint32
-	String() string
-}](sb *strings.Builder, sl []T, prefix string, tag string) {
-	var sb2 strings.Builder
-}

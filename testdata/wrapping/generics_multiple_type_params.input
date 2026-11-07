@@ -1,8 +1,0 @@
-package wrapping
-
-func FetchAndDeserializeAll[T any, C interface {
-	*T
-	Serializable
-}](table datastore.Table, dstore datastore.Datastore, log *logger.Manager) (result []T, err error) {
-	return
-}

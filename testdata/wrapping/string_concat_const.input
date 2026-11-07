@@ -1,7 +1,0 @@
-package wrapping
-
-const grantFormat = "\t\t{\n" +
-	"\t\t\t// %[1]s connects to %[2]s for %[3]s\n" +
-	"\t\t\t\"src\": [\"%[4]s\"],\n" +
-	"\t\t\t\"dst\": [\"%[5]s\"],\n" +
-	"\t\t},\n"

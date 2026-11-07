@@ -1,0 +1,6 @@
+package wrapping
+
+func (c *OAuthClient) token(resp tokenResponse) Token {
+	return Token{Access: resp.AccessToken, Refresh: resp.RefreshToken,
+		Expires: time.Now().Add(time.Duration(resp.ExpiresIn) * time.Second)}
+}

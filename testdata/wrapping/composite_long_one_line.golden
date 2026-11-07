@@ -1,0 +1,5 @@
+package wrapping
+
+func newUser(email, name string) User {
+	return User{Email: email, DisplayName: name, CreatedAt: time.Now(), Role: RoleMember, Verified: false, Locale: defaultLocale}
+}

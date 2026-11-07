@@ -1,8 +1,0 @@
-package wrapping
-
-func example() {
-	if lv.f.Name == "wbBufFlush" ||
-		((lv.f.Name == "callReflect" || lv.f.Name == "callMethod") && lv.fn.ABIWrapper()) {
-		return
-	}
-}

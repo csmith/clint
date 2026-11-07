@@ -1,0 +1,9 @@
+package wrapping
+
+func (h *Handler) writeError(w http.ResponseWriter, status int, err error) {
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(errorResponse{
+		Status:  status,
+		Message: err.Error(),
+	})
+}

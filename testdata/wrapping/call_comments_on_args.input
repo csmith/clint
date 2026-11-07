@@ -1,0 +1,9 @@
+package wrapping
+
+func openLog(path string) (*os.File, error) {
+	return os.OpenFile(
+		path,
+		os.O_CREATE|os.O_WRONLY|os.O_APPEND, // never truncate an existing log
+		0o644,
+	)
+}

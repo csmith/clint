@@ -1,0 +1,11 @@
+package wrapping
+
+func (s *Store) Book(ctx context.Context, id int64) (*Book, error) {
+	var b Book
+	err := s.db.QueryRowContext(ctx, bookQuery, id).Scan(&b.ID, &b.Title, &b.Author)
+	if err != nil {
+		return nil, fmt.Errorf("loading book %d from %s: %w",
+			id, s.name, err)
+	}
+	return &b, nil
+}

@@ -1,8 +1,0 @@
-package wrapping
-
-func example() {
-	rules := append(
-		[]string{report.RuleGoFix, report.RuleGoVet, report.RuleGofmt, report.RuleGoLint},
-		analyserRules...,
-	)
-}

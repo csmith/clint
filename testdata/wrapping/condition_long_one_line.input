@@ -1,0 +1,8 @@
+package wrapping
+
+func (h *Handler) checkUpload(r *http.Request) error {
+	if r.Method != http.MethodPost && r.Method != http.MethodPut || r.Header.Get("Content-Type") != "application/octet-stream" {
+		return errBadUpload
+	}
+	return nil
+}

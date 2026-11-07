@@ -1,9 +1,0 @@
-package wrapping
-
-func (f *fakeHistoryStore) LocationsInBBox(
-	ctx context.Context,
-	minLat, minLon, maxLat, maxLon float64,
-	from, to time.Time,
-) ([]store.Location, error) {
-	return f.locations, nil
-}

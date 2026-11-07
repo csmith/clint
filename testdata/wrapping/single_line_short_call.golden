@@ -1,5 +1,0 @@
-package wrapping
-
-func example() {
-	fmt.Println("hello", name, count)
-}

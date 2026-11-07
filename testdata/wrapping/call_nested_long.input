@@ -1,0 +1,9 @@
+package wrapping
+
+func (h *Handler) listBooks(w http.ResponseWriter, r *http.Request) {
+	size, err := strconv.Atoi(r.URL.Query().Get("size"))
+	if err != nil || size < 1 || size > maxPageSize {
+		http.Error(w, fmt.Sprintf("invalid page size %q: must be a number between 1 and %d", r.URL.Query().Get("size"), maxPageSize), http.StatusBadRequest)
+		return
+	}
+}

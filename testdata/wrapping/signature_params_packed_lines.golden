@@ -1,8 +1,0 @@
-package wrapping
-
-func (a *App) layoutQualityRow(
-	gtx layout.Context, kind, label string, slider *widget.Float,
-	ed *widget.Editor, lossless *widget.Bool, clamp func(int) int,
-) layout.Dimensions {
-	return layout.Dimensions{}
-}

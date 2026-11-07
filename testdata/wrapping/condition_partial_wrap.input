@@ -1,0 +1,10 @@
+package wrapping
+
+func serve(ctx context.Context, srv *http.Server) error {
+	err := srv.ListenAndServe()
+	if err != nil && !errors.Is(err, http.ErrServerClosed) &&
+		!errors.Is(err, context.Canceled) {
+		return err
+	}
+	return nil
+}

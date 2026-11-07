@@ -1,5 +1,0 @@
-package wrapping
-
-func example() {
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "bad.go"), []byte("package x\nfunc {"), 0o644))
-}

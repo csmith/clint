@@ -1,8 +1,0 @@
-package wrapping
-
-func example() {
-	if !registerDecls(f, fileImports, providers, importPath, p) &&
-		!p.hasShortcodes && !p.hasAssets && !p.hasRoutes && !p.hasGoroutines && !p.hasContentTypes {
-		delete(pkgs, importPath)
-	}
-}

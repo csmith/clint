@@ -1,7 +1,0 @@
-package wrapping
-
-func example() {
-	unix := int64(dateToAbsDays(int64(year), month, day))*secondsPerDay +
-		int64(hour*secondsPerHour+min*secondsPerMinute+sec) +
-		absoluteToUnix
-}

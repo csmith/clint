@@ -1,9 +1,0 @@
-package wrapping
-
-func example() {
-	logger.Info("finished",
-		slog.Group("request",
-			"method", r.Method,
-			"url", r.URL),
-		"status", status)
-}
