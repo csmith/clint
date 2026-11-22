@@ -35,6 +35,10 @@ func TestProcessWrappingGolden(t *testing.T) {
 				want, err := os.ReadFile(golden)
 				require.NoError(t, err)
 				assert.Equal(t, string(want), string(got))
+
+				again, err := process(golden, want)
+				require.NoError(t, err)
+				assert.Equal(t, string(want), string(again), "golden output should be left unchanged")
 			},
 		)
 	}

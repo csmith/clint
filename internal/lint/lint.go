@@ -15,7 +15,7 @@ import (
 )
 
 // Analyzers are the rules clint applies by default.
-var Analyzers []*analysis.Analyzer
+var Analyzers = []*analysis.Analyzer{wrapAnalyzer}
 
 // maxPasses bounds how many times fixes are applied to a single file. Fixes
 // that conflict with others are skipped on one pass and retried on the next.
@@ -55,7 +55,7 @@ func Process(filename string, src []byte, analyzers []*analysis.Analyzer) ([]byt
 			return nil, nil, fmt.Errorf("%s: fixes produced invalid code: %w", filename, err)
 		}
 
-		diagnostics, err := run(fset, file, analyzers)
+		diagnostics, err := run(fset, file, src, analyzers)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -80,7 +80,9 @@ type analyzerDiagnostic struct {
 }
 
 // run executes the analyzers, and any they require, over a single file.
-func run(fset *token.FileSet, file *ast.File, analyzers []*analysis.Analyzer) ([]analyzerDiagnostic, error) {
+func run(
+	fset *token.FileSet, file *ast.File, src []byte, analyzers []*analysis.Analyzer,
+) ([]analyzerDiagnostic, error) {
 	var diagnostics []analyzerDiagnostic
 	results := map[*analysis.Analyzer]any{}
 
@@ -105,6 +107,12 @@ func run(fset *token.FileSet, file *ast.File, analyzers []*analysis.Analyzer) ([
 				ResultOf: resultOf,
 				Report: func(d analysis.Diagnostic) {
 					diagnostics = append(diagnostics, analyzerDiagnostic{d, a})
+				},
+				ReadFile: func(filename string) ([]byte, error) {
+					if filename != fset.File(file.Pos()).Name() {
+						return nil, fmt.Errorf("%s: not the file being processed", filename)
+					}
+					return src, nil
 				},
 				ImportObjectFact:  func(types.Object, analysis.Fact) bool { return false },
 				ExportObjectFact:  func(types.Object, analysis.Fact) {},

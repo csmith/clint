@@ -20,6 +20,15 @@ place.
 Problems clint finds but can't fix are reported on standard error, and clint
 exits with status 1.
 
+## Line wrapping
+
+On top of gofmt, clint wraps lines longer than 120 columns (counting a tab as
+four). Argument lists, parameter lists, composite literals, method chains and
+`&&` / `||` conditions that don't fit, or are only partly wrapped, get one
+element per line. Ones that would fit on a single line are joined onto it,
+unless they contain comments, function bodies, multi-line literals, wrapped
+structured logging calls or broken method chains.
+
 ## Development
 
 Line-wrapping behaviour is specified by golden files in `testdata/wrapping`:
