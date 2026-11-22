@@ -1,5 +1,11 @@
 package wrapping
 
 func (s *Server) sendWelcome(ctx context.Context, user *User) error {
-	return s.mailer.Send(ctx, user.Email, s.config.WelcomeSubject, s.templates.Lookup("welcome.html"), user.DisplayName, s.config.TrialDays)
+	return s.mailer.Send(ctx,
+		user.Email,
+		s.config.WelcomeSubject,
+		s.templates.Lookup("welcome.html"),
+		user.DisplayName,
+		s.config.TrialDays,
+	)
 }

@@ -2,7 +2,13 @@ package wrapping
 
 func (a *Authorizer) check(user *User, action string, ws *Workspace) error {
 	if !a.allowed(user, action, ws) {
-		return fmt.Errorf("user %d does not have permission to %s documents in workspace %s: %w", user.ID, action, ws.Name, ErrForbidden)
+		return fmt.Errorf(
+			"user %d does not have permission to %s documents in workspace %s: %w",
+			user.ID,
+			action,
+			ws.Name,
+			ErrForbidden,
+		)
 	}
 	return nil
 }

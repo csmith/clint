@@ -3,7 +3,12 @@ package wrapping
 func parseFlags() Config {
 	var cfg Config
 	flag.StringVar(&cfg.Addr, "addr", ":8080", "address to listen on")
-	flag.StringVar(&cfg.DataDir, "data-dir", "/var/lib/shelf", "directory to store the database, uploaded covers and generated thumbnails in")
+	flag.StringVar(
+		&cfg.DataDir,
+		"data-dir",
+		"/var/lib/shelf",
+		"directory to store the database, uploaded covers and generated thumbnails in",
+	)
 	flag.Parse()
 	return cfg
 }

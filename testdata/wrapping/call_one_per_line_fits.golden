@@ -1,10 +1,6 @@
 package wrapping
 
 func run(cfg Config, store *Store, logger *slog.Logger) error {
-	srv := NewServer(
-		cfg.Addr,
-		store,
-		logger,
-	)
+	srv := NewServer(cfg.Addr, store, logger)
 	return srv.ListenAndServe()
 }

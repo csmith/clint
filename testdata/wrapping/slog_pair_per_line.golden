@@ -2,7 +2,8 @@ package wrapping
 
 func (r *Refresher) refresh(ctx context.Context, cred Credential) {
 	if err := r.client.Refresh(ctx, cred); err != nil {
-		slog.Error("Failed to refresh token",
+		slog.Error(
+			"Failed to refresh token",
 			"user", cred.UserID,
 			"provider", cred.Provider,
 			"error", err,

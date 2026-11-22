@@ -1,5 +1,7 @@
 package wrapping
 
-func (s *Store) ListOrders(ctx context.Context, customerID int64, status OrderStatus, from, to time.Time, limit int) ([]Order, error) {
+func (s *Store) ListOrders(
+	ctx context.Context, customerID int64, status OrderStatus, from, to time.Time, limit int,
+) ([]Order, error) {
 	return nil, nil
 }

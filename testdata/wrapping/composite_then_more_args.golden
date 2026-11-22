@@ -1,9 +1,13 @@
 package wrapping
 
 func (s *Syncer) start(ctx context.Context, userID int64) error {
-	_, err := s.temporal.ExecuteWorkflow(ctx, client.StartWorkflowOptions{
-		ID:        fmt.Sprintf("sync-%d", userID),
-		TaskQueue: s.queue,
-	}, SyncWorkflow, userID)
+	_, err := s.temporal.ExecuteWorkflow(ctx,
+		client.StartWorkflowOptions{
+			ID:        fmt.Sprintf("sync-%d", userID),
+			TaskQueue: s.queue,
+		},
+		SyncWorkflow,
+		userID,
+	)
 	return err
 }
