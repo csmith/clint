@@ -10,6 +10,12 @@ go install chameth.com/clint@latest
 clint [-l] [-w] [path ...]
 ```
 
+To build from a checkout and install to `/usr/local/bin`:
+
+```
+make && sudo make install
+```
+
 Paths can be files, directories (processed recursively), or package patterns
 such as `./...`. With no paths, clint reads from standard input.
 
