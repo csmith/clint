@@ -8,7 +8,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     mkdir -p /notices; \
     go tool gocredits -skip-missing . > /notices/CREDITS;
 
-FROM ghcr.io/greboid/dockerbase/nonroot:1.20261020.1
+FROM ghcr.io/greboid/dockerbase/nonroot:1.20261022.0
 COPY --from=build /go/bin/clint /clint
 COPY --from=build /notices /notices
 WORKDIR /src
