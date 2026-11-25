@@ -121,7 +121,10 @@ type analyzerDiagnostic struct {
 
 // run executes the analyzers, and any they require, over a single file.
 func run(
-	fset *token.FileSet, file *ast.File, src []byte, analyzers []*analysis.Analyzer,
+	fset *token.FileSet,
+	file *ast.File,
+	src []byte,
+	analyzers []*analysis.Analyzer,
 ) ([]analyzerDiagnostic, error) {
 	var diagnostics []analyzerDiagnostic
 	results := map[*analysis.Analyzer]any{}

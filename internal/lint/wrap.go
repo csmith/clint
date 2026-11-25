@@ -499,36 +499,23 @@ func (w *wrapper) funcType(ft *ast.FuncType) bool {
 	return true
 }
 
-// fieldList wraps a parameter or result list. When the list doesn't fit on
-// the line, the fields go together on the next line if they fit there, and
-// one per line otherwise. end is where the rest of the signature ends, if
-// it's on the same line as the closing parenthesis.
+// fieldList wraps a parameter or result list that doesn't fit on the line,
+// one field per line. Names sharing a type, as in from, to time.Time, are one
+// field. end is where the rest of the signature ends, if it's on the same line
+// as the closing parenthesis.
 func (w *wrapper) fieldList(fl *ast.FieldList, end token.Pos) bool {
 	l := list{w: w, open: fl.Opening, close: fl.Closing}
 	for i, f := range fl.List {
 		l.elts = append(l.elts, span{f.Pos(), f.End()})
 		l.units = append(l.units, [2]int{i, i})
 	}
-	first, last := fl.List[0].Pos(), fl.List[len(fl.List)-1].End()
 
 	if w.multiline(fl.Opening, fl.Closing) {
 		if w.join(fl, fl.Opening, fl.Closing+1, end, "func") {
 			return false
 		}
-		if l.expandEnds().empty() && (!w.multiline(first, last) || l.expand().empty()) {
-			return true
-		}
 	} else if w.fits(fl.Opening, fl.Closing, end) {
 		return true
-	}
-
-	if joined, flat, ok := w.flatten(first, last, "func(", ")"); ok {
-		inner := w.indent(w.line(fl.Opening)) + tabWidth + utf8.RuneCountInString(flat) + len(",")
-		if inner <= maxWidth {
-			e := l.expandEnds()
-			e.add(joined...)
-			return !w.report(fl, "wrap parameters", e)
-		}
 	}
 	return !w.report(fl, "wrap parameters", l.expand())
 }
