@@ -43,3 +43,31 @@ func TestProcessWrappingGolden(t *testing.T) {
 		)
 	}
 }
+
+func TestProcessReflowIsStable(t *testing.T) {
+	inputs, err := filepath.Glob(filepath.Join("testdata", "wrapping", "*.input"))
+	require.NoError(t, err)
+
+	for _, input := range inputs {
+		t.Run(
+			strings.TrimSuffix(filepath.Base(input), ".input"),
+			func(t *testing.T) {
+				src, err := os.ReadFile(input)
+				require.NoError(t, err)
+
+				*reflow = true
+				t.Cleanup(func() { *reflow = false })
+				got, err := process(input, src)
+				require.NoError(t, err)
+				again, err := process(input, got)
+				require.NoError(t, err)
+				assert.Equal(t, string(got), string(again), "reflowed output should be left unchanged by -reflow")
+
+				*reflow = false
+				again, err = process(input, got)
+				require.NoError(t, err)
+				assert.Equal(t, string(got), string(again), "reflowed output should be left unchanged")
+			},
+		)
+	}
+}

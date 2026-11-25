@@ -74,6 +74,46 @@ func Process(filename string, src []byte, analyzers []*analysis.Analyzer) ([]byt
 	return nil, nil, fmt.Errorf("%s: fixes did not settle after %d passes", filename, maxPasses)
 }
 
+// Reflow joins each multi-line expression in src onto one line, so that
+// Process lays it out afresh. Expressions containing comments, function
+// bodies or multi-line strings keep their line breaks, though the expressions
+// inside them are still joined. The result isn't gofmt-formatted.
+func Reflow(filename string, src []byte) ([]byte, error) {
+	fset, file, err := parse(filename, src)
+	if err != nil {
+		return nil, err
+	}
+	tf := fset.File(file.Pos())
+	var edits []edit
+	ast.Inspect(
+		file,
+		func(n ast.Node) bool {
+			var start, end token.Pos
+			switch n := n.(type) {
+			case *ast.FieldList:
+				if !n.Opening.IsValid() {
+					return true
+				}
+				start, end = n.Opening, n.Closing+1
+			case ast.Expr:
+				start, end = n.Pos(), n.End()
+			default:
+				return true
+			}
+			if tf.Line(start) == tf.Line(end) {
+				return false
+			}
+			joined, ok := joinLines(src, tf.Offset(start), tf.Offset(end), true)
+			if !ok {
+				return true
+			}
+			edits = append(edits, joined...)
+			return false
+		},
+	)
+	return applyEdits(src, edits), nil
+}
+
 type analyzerDiagnostic struct {
 	analysis.Diagnostic
 	analyzer *analysis.Analyzer

@@ -15,8 +15,9 @@ import (
 )
 
 var (
-	list  = flag.Bool("l", false, "list files whose formatting differs from clint's")
-	write = flag.Bool("w", false, "write result to (source) file instead of stdout")
+	list   = flag.Bool("l", false, "list files whose formatting differs from clint's")
+	write  = flag.Bool("w", false, "write result to (source) file instead of stdout")
+	reflow = flag.Bool("reflow", false, "ignore the existing layout, joining expressions before wrapping them")
 )
 
 func main() {
@@ -59,6 +60,12 @@ func exit(failed bool) {
 }
 
 func process(filename string, src []byte) ([]byte, error) {
+	if *reflow {
+		var err error
+		if src, err = lint.Reflow(filename, src); err != nil {
+			return nil, err
+		}
+	}
 	res, diagnostics, err := lint.Process(filename, src, lint.Analyzers)
 	for _, d := range diagnostics {
 		_, _ = fmt.Fprintln(os.Stderr, d)

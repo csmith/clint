@@ -8,3 +8,4 @@
   line
 - Fills long string concatenations, ending a line after each string that
   ends in a newline
+- Adds `-reflow` to lay code out afresh, ignoring its existing line breaks

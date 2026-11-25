@@ -751,7 +751,32 @@ func (w *wrapper) joinable(n ast.Node) bool {
 // line, and the result as gofmt would print it. It fails if the source has
 // comments, statements, multi-line strings or a broken method chain.
 func (w *wrapper) flatten(start, end token.Pos, prefix, suffix string) ([]analysis.TextEdit, string, bool) {
-	text := w.src[w.offset(start):w.offset(end)]
+	es, ok := joinLines(w.src, w.offset(start), w.offset(end), false)
+	if !ok {
+		return nil, "", false
+	}
+	joined := make([]analysis.TextEdit, len(es))
+	for i, e := range es {
+		joined[i] = analysis.TextEdit{Pos: w.tf.Pos(e.start), End: w.tf.Pos(e.end), NewText: e.text}
+	}
+	expr, err := parser.ParseExpr(
+		prefix + string(applyEdits(w.src[w.offset(start):w.offset(end)], shiftEdits(es, -w.offset(start)))) + suffix,
+	)
+	if err != nil {
+		return nil, "", false
+	}
+	var out bytes.Buffer
+	if err := format.Node(&out, token.NewFileSet(), expr); err != nil {
+		return nil, "", false
+	}
+	return joined, strings.TrimSuffix(strings.TrimPrefix(out.String(), prefix), suffix), true
+}
+
+// joinLines returns the edits that put src from start to end on one line. It
+// fails if that source has comments, statements or multi-line strings, or,
+// unless chains is set, a method chain broken after a dot.
+func joinLines(src []byte, start, end int, chains bool) ([]edit, bool) {
+	text := src[start:end]
 	fset := token.NewFileSet()
 	var s scanner.Scanner
 	s.Init(fset.AddFile("", -1, len(text)), text, nil, scanner.ScanComments)
@@ -770,11 +795,11 @@ func (w *wrapper) flatten(start, end token.Pos, prefix, suffix string) ([]analys
 		switch {
 		case t == token.SEMICOLON && lit == "\n":
 			if off < len(text) {
-				return nil, "", false
+				return nil, false
 			}
 			continue
 		case t == token.COMMENT, t == token.STRING && strings.Contains(lit, "\n"):
-			return nil, "", false
+			return nil, false
 		}
 		length := len(lit)
 		if lit == "" {
@@ -783,19 +808,19 @@ func (w *wrapper) flatten(start, end token.Pos, prefix, suffix string) ([]analys
 		toks = append(toks, tok{t, off, off + length})
 	}
 
-	var joined []analysis.TextEdit
-	var flat bytes.Buffer
-	last := 0
+	var joined []edit
 	for i := 1; i < len(toks); i++ {
 		prev, next := toks[i-1], toks[i]
 		if !bytes.Contains(text[prev.end:next.start], []byte("\n")) {
 			continue
 		}
-		if prev.tok == token.PERIOD {
-			return nil, "", false
-		}
 		from, repl := prev.end, " "
 		switch {
+		case prev.tok == token.PERIOD:
+			if !chains {
+				return nil, false
+			}
+			repl = ""
 		case next.tok == token.RPAREN || next.tok == token.RBRACK || next.tok == token.RBRACE:
 			repl = ""
 			if prev.tok == token.COMMA {
@@ -804,25 +829,17 @@ func (w *wrapper) flatten(start, end token.Pos, prefix, suffix string) ([]analys
 		case prev.tok == token.LPAREN || prev.tok == token.LBRACK || prev.tok == token.LBRACE:
 			repl = ""
 		}
-		flat.Write(text[last:from])
-		flat.WriteString(repl)
-		last = next.start
-		joined = append(
-			joined,
-			analysis.TextEdit{Pos: start + token.Pos(from), End: start + token.Pos(next.start), NewText: []byte(repl)},
-		)
+		joined = append(joined, edit{start: start + from, end: start + next.start, text: []byte(repl)})
 	}
-	flat.Write(text[last:])
+	return joined, true
+}
 
-	expr, err := parser.ParseExpr(prefix + flat.String() + suffix)
-	if err != nil {
-		return nil, "", false
+func shiftEdits(es []edit, by int) []edit {
+	out := make([]edit, len(es))
+	for i, e := range es {
+		out[i] = edit{start: e.start + by, end: e.end + by, text: e.text}
 	}
-	var out bytes.Buffer
-	if err := format.Node(&out, token.NewFileSet(), expr); err != nil {
-		return nil, "", false
-	}
-	return joined, strings.TrimSuffix(strings.TrimPrefix(out.String(), prefix), suffix), true
+	return out
 }
 
 // report suggests e as a fix for n, if it changes anything, and reports

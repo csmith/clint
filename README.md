@@ -7,7 +7,7 @@ gofmt, so its output is always gofmt-formatted.
 
 ```
 go install chameth.com/clint@latest
-clint [-l] [-w] [path ...]
+clint [-l] [-w] [-reflow] [path ...]
 ```
 
 To build from a checkout and install to `/usr/local/bin`:
@@ -22,6 +22,12 @@ such as `./...`. With no paths, clint reads from standard input.
 By default the formatted source is written to standard output. `-l` lists
 files whose formatting differs from clint's instead, and `-w` rewrites them in
 place.
+
+`-reflow` ignores the existing layout: every multi-line expression is joined
+onto one line and then wrapped as usual, so the output depends only on the
+code. Expressions containing comments, function bodies or multi-line raw
+strings keep their line breaks. Running it over a codebase and reading the
+diff is a way to find layouts clint's rules handle badly.
 
 Problems clint finds but can't fix are reported on standard error, and clint
 exits with status 1.

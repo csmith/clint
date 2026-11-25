@@ -148,3 +148,54 @@ func fix(pass *analysis.Pass, id *ast.Ident, text string) {
 		},
 	)
 }
+
+func TestReflowIgnoresExistingLayout(t *testing.T) {
+	reflow := func(src string) string {
+		t.Helper()
+		joined, err := Reflow("x.go", []byte(src))
+		require.NoError(t, err)
+		return wrap(t, string(joined))
+	}
+	compact := `package x
+
+func f(alpha string, bravo int) error {
+	rows := []row{{name: "one", value: 1}, {name: "two", value: 2}}
+	keep := []int{
+		1, // the first
+		2,
+	}
+	return run(ctx, alpha, bravo, rows, keep, func() error {
+		return check(alpha, bravo)
+	})
+}
+`
+	sprawling := `package x
+
+func f(
+	alpha string,
+	bravo int,
+) error {
+	rows := []row{
+		{
+			name:  "one",
+			value: 1,
+		},
+		{name: "two", value: 2},
+	}
+	keep := []int{
+		1, // the first
+		2,
+	}
+	return run(ctx, alpha, bravo, rows, keep, func() error {
+		return check(
+			alpha,
+			bravo,
+		)
+	})
+}
+`
+	got := reflow(compact)
+	assert.Equal(t, compact, got)
+	assert.Equal(t, got, reflow(sprawling))
+	assert.Equal(t, got, wrap(t, got))
+}
