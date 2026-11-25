@@ -9,6 +9,7 @@ import (
 	"go/token"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -567,7 +568,8 @@ func (w *wrapper) operands(b *ast.BinaryExpr) ([]ast.Expr, []*ast.BinaryExpr) {
 }
 
 // concat fills a one-line string concatenation that is too long, breaking
-// after the last + that fits on each line.
+// after the last + that fits on each line. A string ending in a newline ends
+// its line, both then and when the concatenation has a line to itself.
 func (w *wrapper) concat(b *ast.BinaryExpr) bool {
 	if w.inner[b] {
 		return true
@@ -577,7 +579,8 @@ func (w *wrapper) concat(b *ast.BinaryExpr) bool {
 		return true
 	}
 	line := w.line(b.Pos())
-	if w.codeWidth(line) <= maxWidth {
+	newlines := slices.ContainsFunc(operands[:len(operands)-1], endsLine)
+	if w.codeWidth(line) <= maxWidth && !(newlines && w.ownsLine(b)) {
 		return true
 	}
 
@@ -585,10 +588,23 @@ func (w *wrapper) concat(b *ast.BinaryExpr) bool {
 	cont := w.indent(line) + tabWidth
 	shift := 0
 	e := &edits{w: w}
-	for next := 0; next < len(ops) && w.codeWidth(line)-shift > maxWidth; {
-		last := next
-		for i := next; i < len(ops) && w.width(ops[i].OpPos)+len(token.ADD.String())-shift <= maxWidth; i++ {
-			last = i
+	for next := 0; next < len(ops); {
+		stop, forced := len(ops)-1, false
+		for i := next; i < len(ops) && !forced; i++ {
+			stop, forced = i, endsLine(operands[i])
+		}
+		end := w.codeWidth(line)
+		if forced {
+			end = w.width(ops[stop].OpPos) + len(token.ADD.String())
+		}
+		last := stop
+		if end-shift > maxWidth {
+			last = next
+			for i := next; i <= stop && w.width(ops[i].OpPos)+len(token.ADD.String())-shift <= maxWidth; i++ {
+				last = i
+			}
+		} else if !forced {
+			break
 		}
 		e.add(
 			analysis.TextEdit{
@@ -601,6 +617,36 @@ func (w *wrapper) concat(b *ast.BinaryExpr) bool {
 		next = last + 1
 	}
 	return !w.report(b, "fill concatenation", e)
+}
+
+// ownsLine reports whether n is the only code on its line, apart from the
+// commas and brackets that close it.
+func (w *wrapper) ownsLine(n ast.Node) bool {
+	line := w.line(n.Pos())
+	before := w.src[w.offset(w.tf.LineStart(line)):w.offset(n.Pos())]
+	after := w.src[w.offset(n.End()):w.codeEnd(line)]
+	return len(bytes.TrimLeft(before, " \t")) == 0 && len(bytes.Trim(after, " ,)]}")) == 0
+}
+
+// endsLine reports whether e is a string literal ending in a newline.
+func endsLine(e ast.Expr) bool {
+	lit, ok := e.(*ast.BasicLit)
+	if !ok || lit.Kind != token.STRING {
+		return false
+	}
+	s, err := strconv.Unquote(lit.Value)
+	return err == nil && strings.HasSuffix(s, "\n")
+}
+
+// lastOperand returns the operand of a chain of + that comes last in e.
+func lastOperand(e ast.Expr) ast.Expr {
+	for {
+		b, ok := e.(*ast.BinaryExpr)
+		if !ok || b.Op != token.ADD {
+			return e
+		}
+		e = b.Y
+	}
 }
 
 func isString(e ast.Expr) bool {
@@ -679,8 +725,9 @@ func tokenEnds(src []byte) []int {
 	}
 }
 
-// joinable reports whether n has no multi-line composite literals or
-// structured logging calls, whose layout is left alone once wrapped.
+// joinable reports whether n has no multi-line composite literals,
+// structured logging calls or concatenations broken after a newline, whose
+// layout is left alone once wrapped.
 func (w *wrapper) joinable(n ast.Node) bool {
 	ok := true
 	ast.Inspect(
@@ -691,6 +738,8 @@ func (w *wrapper) joinable(n ast.Node) bool {
 				ok = ok && !w.multiline(n.Lbrace, n.Rbrace)
 			case *ast.CallExpr:
 				ok = ok && !(w.isKV(n) && w.multiline(n.Lparen, n.Rparen))
+			case *ast.BinaryExpr:
+				ok = ok && !(n.Op == token.ADD && endsLine(lastOperand(n.X)) && w.multiline(n.OpPos, n.Y.Pos()))
 			}
 			return ok
 		},

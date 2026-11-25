@@ -49,7 +49,10 @@ When a line is too long:
   rows of a test table. A trailing literal or closure only hugs the call, as
   in `t.Run(name, func(…) {`, when it's the call's only literal or closure.
 - String concatenations are filled: the line breaks after the last `+` that
-  fits, with the rest indented once.
+  fits, with the rest indented once. A string ending in `\n` ends its line,
+  so each line of the text being built gets a line of code. This also
+  applies to a concatenation that has a line to itself, such as an argument
+  in a wrapped call, and one laid out this way is never joined.
 
 ## Development
 

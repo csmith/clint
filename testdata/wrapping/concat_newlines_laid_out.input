@@ -1,0 +1,16 @@
+package wrapping
+
+func TestShim(t *testing.T) {
+	shim := "#!/bin/sh\n" +
+		"echo 'go: warning: \"./...\" matched no packages' >&2\n" +
+		"echo 'go: something else went wrong' >&2\n" +
+		"echo 'no packages to vet' >&2\n" +
+		"exit 1\n"
+	doc := source(
+		t,
+		"run",
+		"#!/bin/sh\n# shell comment as the engine carries it\n"+
+			"msg=\"value as the engine carries it\"\n",
+	)
+	check(t, shim, doc)
+}

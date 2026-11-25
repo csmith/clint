@@ -6,4 +6,5 @@
 - Wraps long or partly wrapped calls, signatures, literals, method chains and
   conditions into rectangles, outermost first, and joins ones that fit on a
   line
-- Fills long string concatenations
+- Fills long string concatenations, ending a line after each string that
+  ends in a newline
