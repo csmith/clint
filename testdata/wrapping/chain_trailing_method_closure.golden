@@ -1,8 +1,12 @@
 package wrapping
 
 func (r *row) layout(gtx layout.Context) layout.Dimensions {
-	return layout.Inset{Top: unit.Dp(7), Bottom: unit.Dp(7), Left: unit.Dp(14), Right: unit.Dp(14)}.
-		Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-			return r.label.Layout(gtx)
-		})
+	return layout.Inset{
+		Top:    unit.Dp(7),
+		Bottom: unit.Dp(7),
+		Left:   unit.Dp(14),
+		Right:  unit.Dp(14),
+	}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+		return r.label.Layout(gtx)
+	})
 }

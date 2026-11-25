@@ -2,6 +2,8 @@
 
 ## Unreleased
 
-- Initial version: formats Go files the same way as gofmt.
+- Initial version: formats Go files the same way as gofmt
 - Wraps long or partly wrapped calls, signatures, literals, method chains and
-  conditions into rectangles, and joins ones that fit on a line.
+  conditions into rectangles, outermost first, and joins ones that fit on a
+  line
+- Fills long string concatenations

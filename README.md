@@ -35,6 +35,22 @@ element per line. Ones that would fit on a single line are joined onto it,
 unless they contain comments, function bodies, multi-line literals, wrapped
 structured logging calls or broken method chains.
 
+When a line is too long:
+
+- The outermost list on it is wrapped first, and lists inside it only if
+  their own lines are still too long. A lone trailing method, as in
+  `}.Layout(…)`, stays on the receiver's closing line, with the receiver's
+  list wrapped instead. Operators like `/` aren't lists, so `a(…) / b(…)`
+  wraps one of the calls rather than breaking at the `/`.
+- In a mixed `&&` / `||` condition, the lowest-precedence operator is broken
+  first, so each `&&` group stays on a line of its own if it fits.
+- Siblings get the same layout: if one composite literal in a list is
+  expanded, so is every other literal of the same type in it, such as the
+  rows of a test table. A trailing literal or closure only hugs the call, as
+  in `t.Run(name, func(…) {`, when it's the call's only literal or closure.
+- String concatenations are filled: the line breaks after the last `+` that
+  fits, with the rest indented once.
+
 ## Development
 
 Line-wrapping behaviour is specified by golden files in `testdata/wrapping`:

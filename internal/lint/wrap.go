@@ -8,6 +8,7 @@ import (
 	"go/scanner"
 	"go/token"
 	"math"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -24,8 +25,9 @@ const (
 // wrapAnalyzer lays out argument lists, parameter lists, composite literals,
 // method chains and && / || conditions as rectangles. A list that would fit
 // on one line is joined onto it; one that doesn't fit, or is only partly
-// wrapped, gets one element per line. Nested lists are dealt with on later
-// passes, once their parent's layout is settled.
+// wrapped, gets one element per line. The outermost list on a line is wrapped
+// first, and nested lists are dealt with on later passes, once their parent's
+// layout is settled. String concatenations are filled rather than wrapped.
 var wrapAnalyzer = &analysis.Analyzer{
 	Name: "wrap",
 	Doc:  "wraps long or partly wrapped lists into rectangles",
@@ -45,7 +47,7 @@ func runWrap(pass *analysis.Pass) (any, error) {
 			src:           src,
 			commentStarts: map[int]int{},
 			chainLinks:    map[*ast.CallExpr]bool{},
-			innerLogical:  map[*ast.BinaryExpr]bool{},
+			inner:         map[*ast.BinaryExpr]bool{},
 		}
 		for _, g := range file.Comments {
 			for _, c := range g.List {
@@ -72,8 +74,8 @@ type wrapper struct {
 	changed [][2]int
 	// chainLinks are calls that are the receiver of another call in a chain.
 	chainLinks map[*ast.CallExpr]bool
-	// innerLogical are && / || operands of a larger && / || expression.
-	innerLogical map[*ast.BinaryExpr]bool
+	// inner are operands of a larger chain of the same binary operator.
+	inner map[*ast.BinaryExpr]bool
 }
 
 // visit returns false once a node has been changed, so its children are left
@@ -90,6 +92,9 @@ func (w *wrapper) visit(n ast.Node) bool {
 	case *ast.FuncType:
 		return w.funcType(n)
 	case *ast.BinaryExpr:
+		if n.Op == token.ADD {
+			return w.concat(n)
+		}
 		return w.logical(n)
 	}
 	return true
@@ -111,16 +116,21 @@ func (w *wrapper) call(c *ast.CallExpr) bool {
 	}
 
 	if multiline {
-		if w.hugs(c) && w.codeWidth(w.line(c.Lparen)) <= maxWidth {
+		// A hugging call whose opening line is too long wraps a list before
+		// the hug instead, if there is one.
+		if w.hugs(c) && (w.codeWidth(w.line(c.Lparen)) <= maxWidth || w.hasList(c.Fun, w.line(c.Lparen))) {
 			return true
 		}
-		return !w.report(c, "wrap call arguments", l.expand())
+		if w.report(c, "wrap call arguments", l.expand()) {
+			return false
+		}
+		return !w.report(c, "wrap like siblings", w.siblings(c.Args))
 	}
 
-	if w.fits(c.Rparen + 1) {
+	if w.fits(c.Lparen, c.Rparen, c.Rparen+1) {
 		return true
 	}
-	if cl := hugTarget(c.Args[len(c.Args)-1]); cl != nil && w.width(cl.Lbrace)+1 <= maxWidth {
+	if cl := w.hugTarget(c); cl != nil && w.width(cl.Lbrace)+1 <= maxWidth {
 		return !w.report(c, "wrap composite literal", w.compositeList(cl).expand())
 	}
 	return !w.report(c, "wrap call arguments", l.expand())
@@ -148,6 +158,11 @@ func (w *wrapper) chain(c *ast.CallExpr, wrapped bool) bool {
 		break
 	}
 	if len(links) == 0 {
+		return false
+	}
+	// A lone trailing method stays on the receiver's closing line, and the
+	// receiver's own list is wrapped instead.
+	if len(links) == 1 && hasElements(links[0].X) {
 		return false
 	}
 
@@ -252,7 +267,7 @@ func (w *wrapper) kvMessage(c *ast.CallExpr) (int, bool) {
 // call, as in t.Run(name, func(t *testing.T) {...}), with everything else on
 // the opening line.
 func (w *wrapper) hugs(c *ast.CallExpr) bool {
-	if len(c.Args) == 0 || c.Ellipsis.IsValid() {
+	if len(c.Args) == 0 || c.Ellipsis.IsValid() || !loneLiteral(c.Args) {
 		return false
 	}
 	last := c.Args[len(c.Args)-1]
@@ -271,10 +286,14 @@ func (w *wrapper) hugs(c *ast.CallExpr) bool {
 	return false
 }
 
-// hugTarget finds the composite literal in a call's last argument, e, whose
-// braces could wrap the call instead of the call's own parentheses.
-func hugTarget(e ast.Expr) *ast.CompositeLit {
-	switch e := e.(type) {
+// hugTarget finds the composite literal in c's last argument whose braces
+// could wrap the call instead of the call's own parentheses. Only a call's
+// one literal or closure can hug it.
+func (w *wrapper) hugTarget(c *ast.CallExpr) *ast.CompositeLit {
+	if len(c.Args) == 0 || c.Ellipsis.IsValid() || !loneLiteral(c.Args) {
+		return nil
+	}
+	switch e := c.Args[len(c.Args)-1].(type) {
 	case *ast.CompositeLit:
 		return e
 	case *ast.UnaryExpr:
@@ -282,11 +301,54 @@ func hugTarget(e ast.Expr) *ast.CompositeLit {
 			return cl
 		}
 	case *ast.CallExpr:
-		if len(e.Args) > 0 && !e.Ellipsis.IsValid() {
-			return hugTarget(e.Args[len(e.Args)-1])
-		}
+		return w.hugTarget(e)
 	}
 	return nil
+}
+
+// loneLiteral reports whether the last of args is the only composite literal
+// or function literal among them.
+func loneLiteral(args []ast.Expr) bool {
+	return !slices.ContainsFunc(args[:len(args)-1], isLiteral)
+}
+
+func isLiteral(e ast.Expr) bool {
+	switch e := e.(type) {
+	case *ast.CompositeLit, *ast.FuncLit:
+		return true
+	case *ast.UnaryExpr:
+		_, ok := e.X.(*ast.CompositeLit)
+		return ok && e.Op == token.AND
+	}
+	return false
+}
+
+// hasElements reports whether e is a call with arguments or a composite
+// literal with elements, which could be wrapped.
+func hasElements(e ast.Expr) bool {
+	switch e := e.(type) {
+	case *ast.CallExpr:
+		return len(e.Args) > 0
+	case *ast.CompositeLit:
+		return len(e.Elts) > 0
+	}
+	return false
+}
+
+// hasList reports whether n has a call or composite literal on line that
+// could be wrapped.
+func (w *wrapper) hasList(n ast.Node, line int) bool {
+	found := false
+	ast.Inspect(
+		n,
+		func(n ast.Node) bool {
+			if e, ok := n.(ast.Expr); ok && hasElements(e) && w.line(e.Pos()) == line && w.line(e.End()) == line {
+				found = true
+			}
+			return !found
+		},
+	)
+	return found
 }
 
 func isContext(e ast.Expr) bool {
@@ -303,15 +365,75 @@ func (w *wrapper) composite(cl *ast.CompositeLit) bool {
 	}
 	l := w.compositeList(cl)
 	if w.multiline(cl.Lbrace, cl.Rbrace) {
-		if l.expandEnds().empty() || w.hugsElement(cl) {
+		if w.hugsElement(cl) {
 			return true
 		}
-		return !w.report(cl, "wrap composite literal", l.expand())
+		if !l.expandEnds().empty() || w.packedOverflows(cl) {
+			return !w.report(cl, "wrap composite literal", l.expand())
+		}
+		return !w.report(cl, "wrap like siblings", w.siblings(cl.Elts))
 	}
-	if w.fits(cl.Rbrace + 1) {
+	if w.fits(cl.Lbrace, cl.Rbrace, cl.Rbrace+1) {
 		return true
 	}
 	return !w.report(cl, "wrap composite literal", l.expand())
+}
+
+// packedOverflows reports whether cl has elements sharing a line that is too
+// long.
+func (w *wrapper) packedOverflows(cl *ast.CompositeLit) bool {
+	for i := 1; i < len(cl.Elts); i++ {
+		line := w.line(cl.Elts[i].Pos())
+		if line == w.line(cl.Elts[i-1].End()) && w.codeWidth(line) > maxWidth {
+			return true
+		}
+	}
+	return false
+}
+
+// siblings returns the edits that expand each one-line composite literal in
+// elts that has the same type as one which is multi-line or too long.
+func (w *wrapper) siblings(elts []ast.Expr) *edits {
+	groups := map[string][]*ast.CompositeLit{}
+	var order []string
+	for _, e := range elts {
+		if kv, ok := e.(*ast.KeyValueExpr); ok {
+			e = kv.Value
+		}
+		if u, ok := e.(*ast.UnaryExpr); ok && u.Op == token.AND {
+			e = u.X
+		}
+		cl, ok := e.(*ast.CompositeLit)
+		if !ok || len(cl.Elts) == 0 {
+			continue
+		}
+		key := ""
+		if cl.Type != nil {
+			key = string(w.src[w.offset(cl.Type.Pos()):w.offset(cl.Type.End())])
+		}
+		if _, ok := groups[key]; !ok {
+			order = append(order, key)
+		}
+		groups[key] = append(groups[key], cl)
+	}
+
+	e := &edits{w: w}
+	for _, key := range order {
+		group := groups[key]
+		expanded := false
+		for _, cl := range group {
+			expanded = expanded || w.multiline(cl.Lbrace, cl.Rbrace) || !w.fits(cl.Lbrace, cl.Rbrace, cl.Rbrace+1)
+		}
+		if len(group) < 2 || !expanded {
+			continue
+		}
+		for _, cl := range group {
+			if !w.multiline(cl.Lbrace, cl.Rbrace) {
+				e.add(w.compositeList(cl).expand().list...)
+			}
+		}
+	}
+	return e
 }
 
 // hugsElement reports whether cl's only element is a literal whose braces
@@ -372,7 +494,7 @@ func (w *wrapper) fieldList(fl *ast.FieldList, end token.Pos) bool {
 		if l.expandEnds().empty() && (!w.multiline(first, last) || l.expand().empty()) {
 			return true
 		}
-	} else if w.fits(end) {
+	} else if w.fits(fl.Opening, fl.Closing, end) {
 		return true
 	}
 
@@ -387,25 +509,14 @@ func (w *wrapper) fieldList(fl *ast.FieldList, end token.Pos) bool {
 	return !w.report(fl, "wrap parameters", l.expand())
 }
 
-// logical wraps a chain of && and || operators, breaking after each one.
+// logical wraps a chain of && or || operators, breaking after each one. In a
+// mixed condition, the lowest-precedence operator is at the root and is
+// wrapped first, leaving each group of the other on a line if it fits.
 func (w *wrapper) logical(b *ast.BinaryExpr) bool {
-	if w.innerLogical[b] || (b.Op != token.LAND && b.Op != token.LOR) {
+	if w.inner[b] || (b.Op != token.LAND && b.Op != token.LOR) {
 		return true
 	}
-	var operands []ast.Expr
-	var ops []*ast.BinaryExpr
-	var flatten func(e ast.Expr)
-	flatten = func(e ast.Expr) {
-		if be, ok := e.(*ast.BinaryExpr); ok && (be.Op == token.LAND || be.Op == token.LOR) {
-			w.innerLogical[be] = true
-			flatten(be.X)
-			ops = append(ops, be)
-			flatten(be.Y)
-			return
-		}
-		operands = append(operands, e)
-	}
-	flatten(b)
+	operands, ops := w.operands(b)
 
 	e := &edits{w: w}
 	broken := 0
@@ -430,10 +541,71 @@ func (w *wrapper) logical(b *ast.BinaryExpr) bool {
 		if w.codeWidth(w.line(b.Pos())) <= maxWidth {
 			return true
 		}
-	case w.fits(b.End()):
+	case w.fits(b.Pos(), operands[len(operands)-1].Pos(), b.End()):
 		return true
 	}
 	return !w.report(b, "wrap condition", e)
+}
+
+// operands flattens a chain of b's operator into its operands and operators.
+func (w *wrapper) operands(b *ast.BinaryExpr) ([]ast.Expr, []*ast.BinaryExpr) {
+	var operands []ast.Expr
+	var ops []*ast.BinaryExpr
+	var flatten func(e ast.Expr)
+	flatten = func(e ast.Expr) {
+		if be, ok := e.(*ast.BinaryExpr); ok && be.Op == b.Op {
+			w.inner[be] = true
+			flatten(be.X)
+			ops = append(ops, be)
+			flatten(be.Y)
+			return
+		}
+		operands = append(operands, e)
+	}
+	flatten(b)
+	return operands, ops
+}
+
+// concat fills a one-line string concatenation that is too long, breaking
+// after the last + that fits on each line.
+func (w *wrapper) concat(b *ast.BinaryExpr) bool {
+	if w.inner[b] {
+		return true
+	}
+	operands, ops := w.operands(b)
+	if !slices.ContainsFunc(operands, isString) || w.multiline(b.Pos(), b.End()) {
+		return true
+	}
+	line := w.line(b.Pos())
+	if w.codeWidth(line) <= maxWidth {
+		return true
+	}
+
+	// shift is how far left the current line's text has moved by breaking.
+	cont := w.indent(line) + tabWidth
+	shift := 0
+	e := &edits{w: w}
+	for next := 0; next < len(ops) && w.codeWidth(line)-shift > maxWidth; {
+		last := next
+		for i := next; i < len(ops) && w.width(ops[i].OpPos)+len(token.ADD.String())-shift <= maxWidth; i++ {
+			last = i
+		}
+		e.add(
+			analysis.TextEdit{
+				Pos:     ops[last].OpPos + token.Pos(len(token.ADD.String())),
+				End:     operands[last+1].Pos(),
+				NewText: []byte("\n"),
+			},
+		)
+		shift = w.width(operands[last+1].Pos()) - cont
+		next = last + 1
+	}
+	return !w.report(b, "fill concatenation", e)
+}
+
+func isString(e ast.Expr) bool {
+	lit, ok := e.(*ast.BasicLit)
+	return ok && lit.Kind == token.STRING
 }
 
 // join joins the source from start to end onto one line, if it can be and
@@ -756,10 +928,12 @@ func (w *wrapper) effectiveEnd(pos token.Pos) int {
 	return effectiveEnd(w.src, w.offset(pos))
 }
 
-// fits reports whether a node on one line, ending at end, fits. It fits if
-// its line does, or if it ends within the limit and is followed by a bracket
-// that can be wrapped instead.
-func (w *wrapper) fits(end token.Pos) bool {
+// fits reports whether a node on one line, from open to end, can be left as
+// it is. It can if its line fits. If it ends within the limit, it can also be
+// left for a longer list later on the line to be wrapped instead, or for any
+// later list if wrapping this one wouldn't make the rest of the line, from
+// closing onwards, fit.
+func (w *wrapper) fits(open, closing, end token.Pos) bool {
 	if w.effectiveEnd(end) > maxWidth {
 		return false
 	}
@@ -767,25 +941,58 @@ func (w *wrapper) fits(end token.Pos) bool {
 	if w.codeWidth(line) <= maxWidth {
 		return true
 	}
-	rest := w.src[w.offset(end):]
-	rest = rest[:bytes.IndexByte(rest, '\n')+1]
-	if c, ok := w.commentStarts[line]; ok && c >= w.offset(end) {
-		rest = rest[:c-w.offset(end)]
+	lineEnd := max(w.codeEnd(line), w.offset(end))
+	later, ok := longestList(w.src[w.offset(end):lineEnd])
+	if ok && later > w.offset(closing)-w.offset(open) {
+		return true
 	}
-	return bytes.ContainsAny(rest, "([")
+	tail := bytes.TrimRight(w.src[w.offset(closing):lineEnd], " \t")
+	return ok && w.indent(line)+displayWidth(tail) > maxWidth
+}
+
+// longestList returns the length of the longest non-empty bracketed list
+// that opens and closes within src, if there is one.
+func longestList(src []byte) (int, bool) {
+	fset := token.NewFileSet()
+	var s scanner.Scanner
+	s.Init(fset.AddFile("", -1, len(src)), src, nil, 0)
+	var opens []int
+	longest, found := 0, false
+	for {
+		pos, t, _ := s.Scan()
+		off := fset.Position(pos).Offset
+		switch t {
+		case token.EOF:
+			return longest, found
+		case token.LPAREN, token.LBRACK, token.LBRACE:
+			opens = append(opens, off)
+		case token.RPAREN, token.RBRACK, token.RBRACE:
+			if len(opens) == 0 {
+				continue
+			}
+			n := off - opens[len(opens)-1]
+			opens = opens[:len(opens)-1]
+			if n > 1 {
+				longest, found = max(longest, n), true
+			}
+		}
+	}
 }
 
 // codeWidth is the display width of a line, ignoring any trailing comment.
 func (w *wrapper) codeWidth(line int) int {
-	start := w.offset(w.tf.LineStart(line))
-	end := len(w.src)
-	if line < w.tf.LineCount() {
-		end = w.offset(w.tf.LineStart(line+1)) - 1
-	}
+	return displayWidth(bytes.TrimRight(w.src[w.offset(w.tf.LineStart(line)):w.codeEnd(line)], " \t"))
+}
+
+// codeEnd is the offset of the end of a line, or of the first comment on it.
+func (w *wrapper) codeEnd(line int) int {
 	if c, ok := w.commentStarts[line]; ok {
-		end = c
+		return c
 	}
-	return displayWidth(bytes.TrimRight(w.src[start:end], " \t"))
+	if line < w.tf.LineCount() {
+		return w.offset(w.tf.LineStart(line+1)) - 1
+	}
+	return len(w.src)
 }
 
 func (w *wrapper) indent(line int) int {

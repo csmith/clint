@@ -1,10 +1,9 @@
 package wrapping
 
 func (a *App) layoutToolbar(gtx layout.Context) layout.Dimensions {
-	return layout.Flex{Axis: layout.Horizontal}.
-		Layout(gtx,
-			layout.Rigid(a.backButton.Layout),
-			layout.Flexed(1, a.title.Layout),
-			layout.Rigid(a.menuButton.Layout),
-		)
+	return layout.Flex{Axis: layout.Horizontal}.Layout(gtx,
+		layout.Rigid(a.backButton.Layout),
+		layout.Flexed(1, a.title.Layout),
+		layout.Rigid(a.menuButton.Layout),
+	)
 }

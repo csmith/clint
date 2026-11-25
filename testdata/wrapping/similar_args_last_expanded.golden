@@ -3,9 +3,13 @@ package wrapping
 func testPoints() [][2]float64 {
 	return append(
 		start,
-		path(10, [2]float64{0, 0}, [2]float64{600, 0}, [2]float64{400, 10}, [2]float64{600, 10}, [2]float64{
-			1000,
-			0,
-		})...,
+		path(
+			10,
+			[2]float64{0, 0},
+			[2]float64{600, 0},
+			[2]float64{400, 10},
+			[2]float64{600, 10},
+			[2]float64{1000, 0},
+		)...,
 	)
 }
