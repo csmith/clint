@@ -1,0 +1,7 @@
+package wrapping
+
+func group(id int64, at time.Time, measures []store.Measure, c config) ([]host.Dir, store.WithingsGroup) {
+	rs := append(rs, host.Dir{Path: c.Dir})
+	f([]string{"a"})
+	return rs, store.WithingsGroup{ID: id, MeasuredAt: at, ModifiedAt: at, Category: 1, Date: at, Measures: measures}
+}

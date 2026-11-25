@@ -41,6 +41,12 @@ element per line. Ones that would fit on a single line are joined onto it,
 unless they contain comments, function bodies, multi-line literals, wrapped
 structured logging calls or broken method chains.
 
+A composite literal is only kept on one line if none of its elements
+contains another composite literal, even an empty one, so reading a line
+never means counting braces. Otherwise its elements go one per line, and
+each is checked in the same way. A literal passed to a call, as in
+`append(rs, host.Dir{Path: c.Dir})`, isn't nested.
+
 When a line is too long:
 
 - The outermost list on it is wrapped first, and lists inside it only if

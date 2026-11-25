@@ -76,7 +76,9 @@ func TestProcessAppliesInsertionBeforeReplacementAtSameOffset(t *testing.T) {
 						analysis.Diagnostic{
 							Pos: id.Pos(),
 							SuggestedFixes: []analysis.SuggestedFix{{
-								TextEdits: []analysis.TextEdit{{Pos: id.Pos(), NewText: []byte("1 + ")}},
+								TextEdits: []analysis.TextEdit{
+									{Pos: id.Pos(), NewText: []byte("1 + ")},
+								},
 							}},
 						},
 					)
@@ -143,7 +145,9 @@ func fix(pass *analysis.Pass, id *ast.Ident, text string) {
 			Pos:     id.Pos(),
 			Message: "rename " + id.Name,
 			SuggestedFixes: []analysis.SuggestedFix{{
-				TextEdits: []analysis.TextEdit{{Pos: id.Pos(), End: id.End(), NewText: []byte(text)}},
+				TextEdits: []analysis.TextEdit{
+					{Pos: id.Pos(), End: id.End(), NewText: []byte(text)},
+				},
 			}},
 		},
 	)
@@ -159,7 +163,10 @@ func TestReflowIgnoresExistingLayout(t *testing.T) {
 	compact := `package x
 
 func f(alpha string, bravo int) error {
-	rows := []row{{name: "one", value: 1}, {name: "two", value: 2}}
+	rows := []row{
+		{name: "one", value: 1},
+		{name: "two", value: 2},
+	}
 	keep := []int{
 		1, // the first
 		2,

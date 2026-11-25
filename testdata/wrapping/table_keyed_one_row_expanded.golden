@@ -13,7 +13,13 @@ func TestSelectionText(t *testing.T) {
 			"world",
 		},
 		"unwritten cells": {
-			[][]term.Cell{{{Content: "a", Width: 1}, {Width: 1}, {Content: "b", Width: 1}}},
+			[][]term.Cell{
+				{
+					{Content: "a", Width: 1},
+					{Width: 1},
+					{Content: "b", Width: 1},
+				},
+			},
 			0,
 			3,
 			"a b",

@@ -8,22 +8,30 @@ func TestContainer_ShouldProxy(t *testing.T) {
 	}{
 		{
 			"No labels",
-			fields{Labels: map[string]string{}},
+			fields{
+				Labels: map[string]string{},
+			},
 			false,
 		},
 		{
 			"Only port",
-			fields{Labels: map[string]string{labelProxy: "8080"}},
+			fields{
+				Labels: map[string]string{labelProxy: "8080"},
+			},
 			false,
 		},
 		{
 			"Vhost and port",
-			fields{Labels: map[string]string{labelVhost: "example.com", labelProxy: "8080"}},
+			fields{
+				Labels: map[string]string{labelVhost: "example.com", labelProxy: "8080"},
+			},
 			true,
 		},
 		{
 			"Vhost and invalid port",
-			fields{Labels: map[string]string{labelVhost: "example.com", labelProxy: "bob"}},
+			fields{
+				Labels: map[string]string{labelVhost: "example.com", labelProxy: "bob"},
+			},
 			false,
 		},
 	}

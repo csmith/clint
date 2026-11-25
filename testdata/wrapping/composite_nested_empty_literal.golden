@@ -1,0 +1,9 @@
+package wrapping
+
+func newFake(due []int64) *fakeReleaseGroups {
+	return &fakeReleaseGroups{
+		due:      due,
+		replaced: map[int64][]store.ReleaseGroup{},
+		synced:   map[int64]time.Time{},
+	}
+}

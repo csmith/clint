@@ -357,9 +357,10 @@ func isContext(e ast.Expr) bool {
 	return ok && (id.Name == "ctx" || id.Name == "gtx" || strings.HasSuffix(id.Name, "Ctx"))
 }
 
-// composite wraps composite literals that are too long or partly wrapped.
-// Multi-line literals are never joined, and elements may share lines as long
-// as the braces are on lines of their own.
+// composite wraps composite literals that are too long, partly wrapped or
+// contain other literals. Multi-line literals are never joined, and elements
+// without literals in them may share lines as long as the braces are on lines
+// of their own.
 func (w *wrapper) composite(cl *ast.CompositeLit) bool {
 	if len(cl.Elts) == 0 {
 		return true
@@ -369,15 +370,37 @@ func (w *wrapper) composite(cl *ast.CompositeLit) bool {
 		if w.hugsElement(cl) {
 			return true
 		}
-		if !l.expandEnds().empty() || w.packedOverflows(cl) {
-			return !w.report(cl, "wrap composite literal", l.expand())
+		if !l.expandEnds().empty() || w.packedOverflows(cl) || nested(cl) {
+			if w.report(cl, "wrap composite literal", l.expand()) {
+				return false
+			}
 		}
 		return !w.report(cl, "wrap like siblings", w.siblings(cl.Elts))
+	}
+	if nested(cl) {
+		return !w.report(cl, "wrap nested literal", l.expand())
 	}
 	if w.fits(cl.Lbrace, cl.Rbrace, cl.Rbrace+1) {
 		return true
 	}
 	return !w.report(cl, "wrap composite literal", l.expand())
+}
+
+// nested reports whether any of cl's elements contains a composite literal,
+// which means cl can't be on one line.
+func nested(cl *ast.CompositeLit) bool {
+	found := false
+	for _, e := range cl.Elts {
+		ast.Inspect(
+			e,
+			func(n ast.Node) bool {
+				_, ok := n.(*ast.CompositeLit)
+				found = found || ok
+				return !found
+			},
+		)
+	}
+	return found
 }
 
 // packedOverflows reports whether cl has elements sharing a line that is too
@@ -851,10 +874,12 @@ func (w *wrapper) report(n ast.Node, msg string, e *edits) bool {
 	w.changed = append(w.changed, [2]int{w.line(n.Pos()), w.line(n.End())})
 	w.pass.Report(
 		analysis.Diagnostic{
-			Pos:            n.Pos(),
-			End:            n.End(),
-			Message:        msg,
-			SuggestedFixes: []analysis.SuggestedFix{{Message: msg, TextEdits: e.list}},
+			Pos:     n.Pos(),
+			End:     n.End(),
+			Message: msg,
+			SuggestedFixes: []analysis.SuggestedFix{
+				{Message: msg, TextEdits: e.list},
+			},
 		},
 	)
 	return true

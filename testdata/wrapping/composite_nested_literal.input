@@ -1,0 +1,7 @@
+package wrapping
+
+func newFakes(due []int64) (*fakeStore, *fakeReleaseGroups) {
+	fs := &fakeStore{fitBytes: map[string][]byte{"garmin-1": fitBytes}}
+	header := http.Header{"Content-Type": {"application/hujson"}, "If-Match": {etag}}
+	return fs, &fakeReleaseGroups{due: due, filter: newFilter([]string{"a"})}
+}
