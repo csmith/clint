@@ -1,0 +1,10 @@
+package wrapping
+
+func (v *view) cursor(gtx layout.Context, s *state, c term.Cell, w float32) {
+	if s.CursorVisible {
+		paint.FillShape(gtx.Ops, v.cursorColour, clip.Stroke{
+			Path:  clip.Rect(image.Rectangle(v.cellRect(s.CursorX, s.CursorY, max(1, c.Width))).Inset(w / 2)).Path(),
+			Width: w,
+		}.Op())
+	}
+}

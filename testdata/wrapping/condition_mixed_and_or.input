@@ -1,0 +1,13 @@
+package wrapping
+
+func (b *border) junction(horiz, vert edge) rune {
+	for _, row := range b.rows {
+		for _, cell := range row {
+			if horiz.double() && horiz.through() && !vert.through(cell) ||
+				vert.double() && vert.through(cell) && !horiz.through() {
+				return '╬'
+			}
+		}
+	}
+	return '┼'
+}

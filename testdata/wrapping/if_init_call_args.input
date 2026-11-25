@@ -1,0 +1,10 @@
+package wrapping
+
+func sortArtists(artists []artist, k, rate float64) {
+	slices.SortFunc(artists, func(a, b artist) int {
+		if c := cmp.Compare(lovedAffinity(b.Loved, b.Tracks, k, rate), lovedAffinity(a.Loved, a.Tracks, k, rate)); c != 0 {
+			return c
+		}
+		return strings.Compare(a.Name, b.Name)
+	})
+}

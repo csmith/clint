@@ -1,0 +1,10 @@
+package wrapping
+
+func TestRenderComments(t *testing.T) {
+	want := []string{
+		"— [comment #" + itoa(comment[0].ID) + "](control://issue/CTRL-1#comment-" + itoa(
+			comment[0].ID,
+		) + "): First comment",
+	}
+	assert.Equal(t, want, got)
+}

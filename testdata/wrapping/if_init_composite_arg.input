@@ -1,0 +1,9 @@
+package wrapping
+
+func (s *Server) handleStats(w http.ResponseWriter, r *http.Request) {
+	if s.ready {
+		if err := statsTemplate.ExecuteTemplate(w, "layout", statsPage{PageTitle: "Stats", Section: "stats"}); err != nil {
+			slog.Error("Failed to render stats", "error", err)
+		}
+	}
+}

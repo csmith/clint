@@ -1,0 +1,9 @@
+package wrapping
+
+func records(certs []cert, paths []string) []host.Record {
+	var rs []host.Record
+	for _, c := range certs {
+		rs = append(rs, host.CertRecord{Name: c.Name, Paths: paths}, host.Dir{Path: c.Dir, Owner: c.Owner, Group: c.Group})
+	}
+	return rs
+}

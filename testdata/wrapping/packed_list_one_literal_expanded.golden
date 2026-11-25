@@ -1,0 +1,10 @@
+package wrapping
+
+func testAlbums() []Album {
+	return []Album{
+		{
+			ID:    "a",
+			Title: "A",
+		}, {ID: "b", Title: "B"}, {ID: "c", Title: "C"}, {ID: "d", Title: "D"}, {ID: "e", Title: "E"},
+	}
+}

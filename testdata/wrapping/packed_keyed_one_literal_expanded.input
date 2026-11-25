@@ -1,0 +1,8 @@
+package wrapping
+
+func TestDeliveries(t *testing.T) {
+	want := store.Delivery{
+		ID: 1, Destination: store.Destination{Queue: "hooks", Workflow: "hooks.Receive"}, Status: store.StatusSucceeded, Attempts: 1,
+	}
+	assert.Equal(t, want, got)
+}

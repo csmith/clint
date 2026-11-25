@@ -1,0 +1,16 @@
+package wrapping
+
+func TestSelectionText(t *testing.T) {
+	tests := map[string]struct {
+		lines      [][]term.Cell
+		start, end int
+		want       string
+	}{
+		"within a line":   {[][]term.Cell{cells("hello world", 20)}, 6, 11, "world"},
+		"unwritten cells": {[][]term.Cell{{{Content: "a", Width: 1}, {Width: 1}, {Content: "b", Width: 1}}}, 0, 3, "a b"},
+		"leading spaces":  {[][]term.Cell{cells("  indented", 20)}, 0, 20, "  indented"},
+	}
+	for name, tt := range tests {
+		run(t, name, tt)
+	}
+}
