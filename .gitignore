@@ -1,2 +1,5 @@
 .idea
 /clint
+src/
+pkg/
+*.pkg.tar.*

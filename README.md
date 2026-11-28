@@ -16,6 +16,9 @@ To build from a checkout and install to `/usr/local/bin`:
 make && sudo make install
 ```
 
+On Arch, clint is also published as the `clint` package in the
+`packages.main.git.yak-wall.ts.net` pacman repository.
+
 Paths can be files, directories (processed recursively), or package patterns
 such as `./...`. With no paths, clint reads from standard input.
 
