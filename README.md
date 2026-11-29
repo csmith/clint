@@ -28,6 +28,10 @@ code. Expressions containing comments, function bodies or multi-line raw
 strings keep their line breaks. Running it over a codebase and reading the
 diff is a way to find layouts clint's rules handle badly.
 
+Generated files are left alone: clint doesn't rewrite, list or report on a
+file with Go's standard `// Code generated ... DO NOT EDIT.` line before its
+package clause, even when it's named on the command line.
+
 Problems clint finds but can't fix are reported on standard error, and clint
 exits with status 1.
 

@@ -5,6 +5,9 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io"
 	"io/fs"
 	"os"
@@ -60,6 +63,9 @@ func exit(failed bool) {
 }
 
 func process(filename string, src []byte) ([]byte, error) {
+	if isGenerated(filename, src) {
+		return src, nil
+	}
 	if *reflow {
 		var err error
 		if src, err = lint.Reflow(filename, src); err != nil {
@@ -72,6 +78,13 @@ func process(filename string, src []byte) ([]byte, error) {
 		unfixed = true
 	}
 	return res, err
+}
+
+// isGenerated reports whether src carries Go's "Code generated ... DO NOT
+// EDIT." marker before its package clause.
+func isGenerated(filename string, src []byte) bool {
+	file, err := parser.ParseFile(token.NewFileSet(), filename, src, parser.PackageClauseOnly|parser.ParseComments)
+	return err == nil && ast.IsGenerated(file)
 }
 
 func processStdin() error {
