@@ -45,6 +45,10 @@ element per line, with parameters that share a type, as in
 unless they contain comments, function bodies, multi-line literals, wrapped
 structured logging calls or broken method chains.
 
+A wrapped call's leading context (`ctx`, `gtx` or a name ending `Ctx`) goes
+on the call line, as in `remote.Serve(ctx,`, with the other arguments one per
+line below it, unless a comment comes before it.
+
 A composite literal is only kept on one line if none of its elements
 contains another composite literal, even an empty one, so reading a line
 never means counting braces. Otherwise its elements go one per line, and

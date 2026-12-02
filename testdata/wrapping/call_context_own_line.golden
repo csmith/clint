@@ -1,0 +1,28 @@
+package wrapping
+
+func run() {
+	err = remote.Serve(ctx,
+		logger,
+		cfg,
+		filepath.Join(dir, "remote"),
+		projectsDir,
+		window.RemoteCards(),
+		window.SetTailnetLogin,
+		window.SetTailnetLogout,
+	)
+	slog.InfoContext(ctx,
+		"serving remote access on the tailnet with a fairly long message",
+		"directory", dir,
+		"projects", projectsDir,
+	)
+	err = remote.Serve( // the context comes from main
+		ctx,
+		logger,
+		cfg,
+		filepath.Join(dir, "remote"),
+		projectsDir,
+		window.RemoteCards(),
+		window.SetTailnetLogin,
+		window.SetTailnetLogout,
+	)
+}

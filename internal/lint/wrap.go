@@ -203,9 +203,9 @@ func (w *wrapper) callList(c *ast.CallExpr) list {
 		l.elts[len(l.elts)-1].end = c.Ellipsis + token.Pos(len(token.ELLIPSIS.String()))
 	}
 
-	// A leading context, and a multi-line raw string that starts on the
-	// opening line, stay where they are.
-	if isContext(c.Args[0]) && !w.multiline(c.Lparen, c.Args[0].Pos()) {
+	// A leading context goes on the opening line, unless a comment comes
+	// before it, and a multi-line raw string that starts there stays there.
+	if isContext(c.Args[0]) && w.blank(c.Lparen+1, c.Args[0].Pos()) {
 		l.keep = 1
 	}
 	if l.keep < len(c.Args) {
@@ -350,6 +350,11 @@ func (w *wrapper) hasList(n ast.Node, line int) bool {
 		},
 	)
 	return found
+}
+
+// blank reports whether the source from start to end is only whitespace.
+func (w *wrapper) blank(start, end token.Pos) bool {
+	return len(bytes.TrimSpace(w.src[w.offset(start):w.offset(end)])) == 0
 }
 
 func isContext(e ast.Expr) bool {
@@ -904,6 +909,9 @@ func (l list) expand() *edits {
 	}
 	prev := l.open + 1
 	if l.keep > 0 {
+		if first := l.elts[0].start; l.w.multiline(prev, first) {
+			e.add(analysis.TextEdit{Pos: prev, End: first})
+		}
 		prev = l.w.commaAfter(l.elts[l.keep-1].end)
 	}
 	for _, u := range l.units {
