@@ -4,7 +4,7 @@ pkgrel=1
 pkgdesc='Go formatter and linter that fixes uncontroversial issues'
 arch=('x86_64')
 url='https://git.yak-wall.ts.net/public/clint'
-license=('MIT')
+license=('CC0-1.0')
 makedepends=('git' 'go')
 
 pkgver() {
