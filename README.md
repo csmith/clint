@@ -1,5 +1,11 @@
 # clint
 
+> [!CAUTION]
+> This code was written entirely by LLMs and hasn't been reviewed by a
+> human. I think it's worth releasing because it does something useful,
+> and I use it regularly myself. It works for how I use it, but I offer
+> no guarantees beyond that.
+
 A Go formatter and linter that fixes uncontroversial issues. It builds on
 gofmt, so its output is always gofmt-formatted.
 
