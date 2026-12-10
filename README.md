@@ -16,10 +16,7 @@ go install chameth.com/clint@latest
 clint [-l] [-w] [-reflow] [path ...]
 ```
 
-On Arch, clint is published as the `clint` package in the
-`packages.main.git.yak-wall.ts.net` pacman repository, which is how the
-author's machines get it. `make` builds a binary in the checkout without
-installing it.
+`make` builds a binary in the checkout without installing it.
 
 Paths can be files, directories (processed recursively), or package patterns
 such as `./...`. With no paths, clint reads from standard input.
